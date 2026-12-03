@@ -14,6 +14,9 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ### Fixed
 
+- `Sandbox.expires` parses fractional-second timestamps from the server on
+  Python 3.10, preserving the offset and truncating to microseconds.
+
 - `ArgonClient.entries()` returned only the newest 500 entries of a branch
   and ignored `has_more`. It now follows the pages and returns the whole
   history, newest first. It also accepts `from_lsn`, `to_lsn`, `actor` and

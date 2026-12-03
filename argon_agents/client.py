@@ -10,6 +10,7 @@ through the branch's change stream.
 from __future__ import annotations
 
 import datetime
+import re
 from dataclasses import dataclass, field
 from typing import Any, Optional
 from urllib.parse import urlencode
@@ -358,4 +359,11 @@ class Sandbox:
         """Expiry time, or ``None`` if the sandbox was kept."""
         if self.expires_at is None:
             return None
-        return datetime.datetime.fromisoformat(self.expires_at.replace("Z", "+00:00"))
+        # Go's RFC3339 timestamps can have one to nine fractional digits.
+        # Python 3.10 needs three or six; datetime stores only microseconds.
+        timestamp = re.sub(
+            r"(?<=:\d{2})\.(\d+)(?=Z$|[+-]\d{2}:\d{2}$)",
+            lambda match: "." + match[1][:6].ljust(6, "0"),
+            self.expires_at,
+        )
+        return datetime.datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
