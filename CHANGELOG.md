@@ -12,6 +12,12 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
   `GET /sandboxes`, `POST /sandboxes/:b/extend` and `POST /sandboxes/:b/keep`.
   `Sandbox.extend(ttl_minutes)` and `Sandbox.keep()` call them for one sandbox.
 
+- `ArgonClient.branch_from_pin()`, `time_travel_query()`, `list_merge_plans()`
+  and `merge_plan()` wrap `POST /pins/:name/branches`,
+  `GET /branches/:b/time-travel/query`, `GET /merge-plans?project=` and
+  `GET /merge-plans/:id`. This completes the REST methods requested in
+  [#35](https://github.com/argon-lab/argon-agents/issues/35).
+
 ### Fixed
 
 - `Sandbox.expires` parses fractional-second timestamps from the server on

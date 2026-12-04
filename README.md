@@ -193,6 +193,19 @@ sandbox.keep()                                     # remove the TTL; discard it 
 `list_sandboxes` omits `connection_string` for a sandbox created with
 `credential=True`.
 
+## Branches from pins, time travel and merge plans
+
+```python
+argon.branch_from_pin("my-project", "eval-v1", "eval-fix")   # branch at the pinned state, no TTL
+argon.time_travel_query("my-project", "main")                # {"lsn", "collections": {name: count}}
+argon.time_travel_query("my-project", "main", "orders", lsn=120, skip=0, limit=25)
+# -> {"lsn", "collection", "total", "documents": [...]}
+argon.list_merge_plans("my-project")                         # list of plan dicts
+argon.merge_plan(plan_id)                                    # one plan: status, changes, conflicts
+```
+
+`skip` and `limit` need a collection. Without `lsn` the parameter is omitted and the server decides; the console always sends one.
+
 ## Tests
 
 ```bash

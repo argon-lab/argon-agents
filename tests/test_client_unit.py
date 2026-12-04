@@ -187,6 +187,66 @@ def test_sandbox_keep_clears_expiry_only_when_kept(monkeypatch):
     assert "no expiry" in sandbox.keep_days_note()
 
 
+def test_branch_from_pin_posts_name():
+    client, sent = _client({"name": "b2", "head_lsn": 7})
+    assert client.branch_from_pin("p", "eval-v1", "b2")["name"] == "b2"
+    assert sent == [("POST", "http://argon.test/api/v1/projects/p/pins/eval-v1/branches", {"name": "b2"})]
+
+
+def test_time_travel_query_sends_collection_page_and_lsn():
+    reply = {"lsn": 9, "collection": "orders", "total": 3, "documents": [{"_id": 1}]}
+    client, sent = _client(reply)
+    assert client.time_travel_query("p", "b", "orders", lsn=9, skip=2, limit=1) == reply
+    method, url, body = sent[0]
+    base = "http://argon.test/api/v1/projects/p/branches/b/time-travel/query"
+    assert method == "GET"
+    assert url.startswith(base + "?")
+    assert sorted(url.split("?", 1)[1].split("&")) == ["collection=orders", "limit=1", "lsn=9", "skip=2"]
+    assert body == {}
+
+
+def test_time_travel_query_without_collection_or_lsn_sends_no_query():
+    client, sent = _client({"lsn": 4, "collections": {"orders": 2}})
+    assert client.time_travel_query("p", "b")["collections"] == {"orders": 2}
+    assert sent[0][1] == "http://argon.test/api/v1/projects/p/branches/b/time-travel/query"
+    with pytest.raises(ValueError):
+        client.time_travel_query("p", "b", limit=5)
+
+
+def test_list_merge_plans_sends_project_query_and_unwraps():
+    client, sent = _client({"plans": [{"id": "mp1"}]})
+    assert client.list_merge_plans("my proj") == [{"id": "mp1"}]
+    assert sent[0][:2] == ("GET", "http://argon.test/api/v1/merge-plans?project=my+proj")
+    client, _ = _client({"plans": None})
+    assert client.list_merge_plans("p") == []
+
+
+def test_merge_plan_gets_one_plan():
+    client, sent = _client({"id": "mp1", "status": "pending"})
+    assert client.merge_plan("mp1")["status"] == "pending"
+    assert sent == [("GET", "http://argon.test/api/v1/merge-plans/mp1", {})]
+
+
+def test_branch_from_pin_encodes_path_segments():
+    client, sent = _client({"name": "b2"})
+    client.branch_from_pin("my/proj", "eval#1", "b2")
+    client.branch_from_pin("my proj", "a b", "b2")
+    assert sent[0][1] == "http://argon.test/api/v1/projects/my%2Fproj/pins/eval%231/branches"
+    assert sent[1][1] == "http://argon.test/api/v1/projects/my%20proj/pins/a%20b/branches"
+
+
+def test_time_travel_query_encodes_path_segments():
+    client, sent = _client({"lsn": 4, "collections": {}})
+    client.time_travel_query("p#1", "feat/x y")
+    assert sent[0][1] == "http://argon.test/api/v1/projects/p%231/branches/feat%2Fx%20y/time-travel/query"
+
+
+def test_merge_plan_encodes_plan_id():
+    client, sent = _client({"id": "a/b", "status": "pending"})
+    client.merge_plan("a/b#1")
+    assert sent[0][1] == "http://argon.test/api/v1/merge-plans/a%2Fb%231"
+
+
 @pytest.mark.parametrize(("timestamp", "microsecond", "offset_hours"), [
     ("2026-12-03T22:25:59.003670843Z", 3670, 0),
     ("2026-12-03T22:25:59.003670Z", 3670, 0),

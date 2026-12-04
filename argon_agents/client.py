@@ -13,7 +13,7 @@ import datetime
 import re
 from dataclasses import dataclass, field
 from typing import Any, Optional
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import requests
 
@@ -37,6 +37,12 @@ class ArgonClient:
             self._session.headers["Authorization"] = f"Bearer {token}"
 
     # -- plumbing ---------------------------------------------------------
+
+    @staticmethod
+    def _seg(*segments: str) -> tuple[str, ...]:
+        """Percent-encode URL path segments so names holding ``#``, ``/``,
+        ``?`` or spaces stay inside their own segment."""
+        return tuple(quote(segment, safe="") for segment in segments)
 
     def _call(self, method: str, path: str, json: Optional[dict] = None) -> dict:
         response = self._session.request(
@@ -184,6 +190,12 @@ class ArgonClient:
         resp = self._call("POST", f"/projects/{project}/pins/{pin}/sandboxes", body)
         return Sandbox._from_response(self, project, resp)
 
+    def branch_from_pin(self, project: str, pin: str, name: str) -> dict:
+        """Create a branch that starts at exactly the pinned state. Unlike
+        :meth:`sandbox_from_pin` it has no TTL. Returns the branch."""
+        project, pin = self._seg(project, pin)
+        return self._call("POST", f"/projects/{project}/pins/{pin}/branches", {"name": name})
+
     # -- diff / merge / undo ------------------------------------------------
 
     def diff(self, project: str, branch: str) -> dict:
@@ -191,6 +203,16 @@ class ArgonClient:
 
     def merge_preview(self, project: str, branch: str) -> dict:
         return self._call("POST", f"/projects/{project}/branches/{branch}/merge-preview")
+
+    def list_merge_plans(self, project: str) -> list[dict]:
+        """Merge plans of a project. Returns an empty list when there are none."""
+        query = urlencode({"project": project})
+        return self._call("GET", f"/merge-plans?{query}").get("plans") or []
+
+    def merge_plan(self, plan_id: str) -> dict:
+        """One merge plan, including its ``status``, ``changes`` and ``conflicts``."""
+        (plan_id,) = self._seg(plan_id)
+        return self._call("GET", f"/merge-plans/{plan_id}")
 
     def merge_apply(self, plan_id: str, strategy: Optional[str] = None) -> dict:
         body = {"strategy": strategy} if strategy else {}
@@ -226,6 +248,32 @@ class ArgonClient:
 
     def time_travel_info(self, project: str, branch: str) -> dict:
         return self._call("GET", f"/projects/{project}/branches/{branch}/time-travel")
+
+    def time_travel_query(
+        self,
+        project: str,
+        branch: str,
+        collection: Optional[str] = None,
+        lsn: Optional[int] = None,
+        *,
+        skip: Optional[int] = None,
+        limit: Optional[int] = None,
+    ) -> dict:
+        """Read a branch as it was at ``lsn``.
+
+        With a ``collection`` it returns ``{"lsn", "collection", "total",
+        "documents"}``; ``skip`` and ``limit`` page through the documents. The
+        API takes ``skip`` and ``limit`` only with a collection, so passing
+        either without one raises ``ValueError``. Without a collection it
+        returns ``{"lsn", "collections"}``, a map of collection name to
+        document count. Without ``lsn`` the parameter is omitted and the server decides (the console always sends one)."""
+        if collection is None and (skip is not None or limit is not None):
+            raise ValueError("skip and limit need a collection")
+        params = {"lsn": lsn, "collection": collection, "skip": skip, "limit": limit}
+        query = urlencode({k: v for k, v in params.items() if v is not None})
+        project, branch = self._seg(project, branch)
+        path = f"/projects/{project}/branches/{branch}/time-travel/query"
+        return self._call("GET", f"{path}?{query}" if query else path)
 
     def entries(
         self,
