@@ -26,7 +26,7 @@ not needed with Trusted Publishing. Never put credentials in logs or issues.
 ## Release procedure
 
 1. Run integration CI against the recommended engine release (currently
-   `v2.13.2`; SDK 0.3.0's minimum compatible release remains `v2.1.1`), with
+   `v2.13.3`; SDK 0.3.0's minimum compatible release remains `v2.1.1`), with
    `ARGON_REQUIRE_STACK=1` so a missing MongoDB/API stack fails the run.
 2. Set the package version, build and check wheel/sdist, and merge the reviewed
    source before creating the stable `vX.Y.Z` tag. Never move an existing tag
@@ -42,8 +42,10 @@ not needed with Trusted Publishing. Never put credentials in logs or issues.
    environment, checks the installed version and imports the client there.
 5. Create the GitHub release for the tag, with the CHANGELOG entry as its
    notes and the checked wheel and sdist attached.
-6. Update README/website/core install commands only after the registry check.
-   Until then, keep the published GitHub wheel/tag as the explicit fallback.
+6. Update exact next-version install pins in the README, website and core
+   docs only after the registry check. Version-neutral `pip install --upgrade`
+   commands refer to the latest published release and remain valid before and
+   after publication. Keep GitHub Releases as the explicit wheel/tag fallback.
 
 If an upload succeeded but the final network verification failed, run
 `python scripts/verify_publication.py --version X.Y.Z` first. Do not create a

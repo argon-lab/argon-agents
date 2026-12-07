@@ -6,6 +6,8 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
 ### Added
 
 - `ArgonClient.list_sandboxes()`, `extend_sandbox()` and `keep_sandbox()` wrap
@@ -36,7 +38,7 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
   not versioned and Atlas Search indexes are not built in sandboxes; the
   Mem0 example reviews a plan before applying it. No hosted service is
   referenced any more.
-- CI tests against Argon v2.13.2.
+- CI tests against Argon v2.13.3.
 
 ## [0.3.0] - 2026-11-21
 

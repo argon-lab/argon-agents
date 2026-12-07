@@ -3,11 +3,11 @@
 [![PyPI](https://img.shields.io/pypi/v/argon-agents?logo=pypi&label=PyPI)](https://pypi.org/project/argon-agents/)
 [![CI](https://github.com/argon-lab/argon-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/argon-lab/argon-agents/actions/workflows/ci.yml)
 
-Argon adapters for AI agent frameworks: **sandboxed, versioned MongoDB**
-for LangGraph and Mem0.
+**MongoDB sandboxes for AI agents.** This Python SDK provides the client and
+adapters for LangGraph and Mem0.
 
-[Argon](https://github.com/argon-lab/argon) versions MongoDB the way Git
-versions code — branch, time-travel, diff, merge, undo. This package gives
+[Argon](https://github.com/argon-lab/argon) provides **Git for MongoDB**
+underneath: branch, time-travel, diff, merge and undo. This package gives
 agent frameworks the two things plain MongoDB can't:
 
 1. **A disposable copy of state to work against.** Fork a sandbox with a
@@ -25,7 +25,7 @@ agent frameworks the two things plain MongoDB can't:
 ## Install
 
 SDK 0.2.0 and 0.3.0 require Argon 2.1.1 or a compatible later release; `credential=True` needs 2.10.0 and the index report 2.11.0. We recommend
-[Argon 2.13.2](https://github.com/argon-lab/argon/blob/v2.13.2/CHANGELOG.md): from
+[Argon 2.13.3](https://github.com/argon-lab/argon/blob/v2.13.3/CHANGELOG.md): from
 2.11.1 a refused sandbox request returns 409 or 422 instead of 500. Version
 2.1.1 remains compatible; 2.1.0 has a shutdown bug. Release wheels and source
 archives are also attached to
@@ -33,13 +33,14 @@ archives are also attached to
 [changelog](CHANGELOG.md).
 
 ```bash
-python3 -m pip install 'argon-agents==0.3.0'
-python3 -m pip install 'argon-agents[langgraph]==0.3.0'
+python3 -m pip install --upgrade argon-agents
+python3 -m pip install --upgrade 'argon-agents[langgraph]'
 ```
 
-These commands install SDK 0.3.0 from PyPI. The release workflow verifies the
-registry and installs its wheel in a fresh environment before declaring a
-publication complete. See [release operations](RELEASING.md).
+These commands install or upgrade to the latest published SDK from PyPI. The
+release workflow verifies the registry and installs its wheel in a fresh
+environment before declaring a publication complete. See
+[release operations](RELEASING.md).
 
 Requires a running [Argon API server](https://github.com/argon-lab/argon),
 for example `argon console --no-browser` (port 1818), backed by a MongoDB 6.0,
@@ -213,7 +214,7 @@ pip install -e ".[dev]"
 ARGON_REQUIRE_STACK=1 MEM0_TELEMETRY=false pytest
 ```
 
-CI checks Python 3.10, 3.12 and 3.14 against Argon v2.13.2 and fails if the
+CI checks Python 3.10, 3.12 and 3.14 against Argon v2.13.3 and fails if the
 stack is unavailable.
 The dispatch input `engine_ref` accepts an exact engine commit or release tag;
 the resolved SHA is logged. Tests exercise mandatory conflicts, actual undo,
