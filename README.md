@@ -99,10 +99,12 @@ data violates. Older engines report `0` and an empty list. Indexes are not
 versioned and a merge does not carry index changes; Atlas Search indexes are
 not built in sandboxes.
 
-New application collections must enable `changeStreamPreAndPostImages`
-before rapid updates; the LangGraph and Mem0 adapters do this themselves.
-An update without exact images or unsupported drop/rename stops capture
-with an explicit degraded status. Retention limits history unless pinned.
+With the recommended Argon 2.13.3 release, new application collections do
+not need a manual `argon collections prepare` step when capture is managed
+by the API. The LangGraph and Mem0 adapters also enable
+`changeStreamPreAndPostImages` where supported. An update without exact
+images or unsupported drop/rename stops capture with an explicit degraded
+status. Retention limits history unless pinned.
 
 ## Run the complete review workflow
 
@@ -120,7 +122,7 @@ ARGON_API_URL=http://localhost:1818 python examples/two_agent_review.py
 ```python
 from argon_agents import ArgonClient, ArgonCheckpointSaver
 
-argon = ArgonClient()
+argon = ArgonClient("http://localhost:1818")
 argon.get_or_create_project("support-bot")
 saver = ArgonCheckpointSaver.from_sandbox(argon, "support-bot", ttl_minutes=60)
 
@@ -154,7 +156,7 @@ Configure the LLM/embedder required by Mem0 before running `Memory`.
 from argon_agents import ArgonClient, sandboxed_mem0_config
 from mem0 import Memory
 
-argon = ArgonClient()
+argon = ArgonClient("http://localhost:1818")
 argon.get_or_create_project("support-bot")
 config, sandbox = sandboxed_mem0_config(argon, "support-bot")
 memory = Memory.from_config({"vector_store": config})

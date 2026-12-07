@@ -6,6 +6,18 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-07
+
+### Fixed
+
+- The LangGraph and Mem0 README examples now explicitly connect to
+  `http://localhost:1818`, matching the documented `argon console` startup.
+  The SDK's default URL remains `http://localhost:8080` for the standalone API.
+  This documentation patch includes the corrected README in the package.
+- The collection-capture documentation now states that the recommended
+  engine's managed API handles new collections without manual preparation.
+  Exact-image, unsupported drop/rename and retention limits still apply.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added
