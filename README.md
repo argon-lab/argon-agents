@@ -54,7 +54,7 @@ the engine yourself.
 ```python
 from argon_agents import ArgonClient
 
-argon = ArgonClient("http://localhost:8080")
+argon = ArgonClient("http://localhost:1818")
 argon.get_or_create_project("support-bot")
 
 sandbox = argon.create_sandbox("support-bot", ttl_minutes=60, actor="agent:run-42")
@@ -112,7 +112,7 @@ prices, merge the reviewed result, surface the competing conflict, discard
 it, then undo the adopted change and assert the original data is restored.
 
 ```bash
-ARGON_API_URL=http://localhost:8080 python examples/two_agent_review.py
+ARGON_API_URL=http://localhost:1818 python examples/two_agent_review.py
 ```
 
 ## LangGraph
