@@ -147,6 +147,14 @@ def test_entries_honours_explicit_to_lsn():
     assert "to_lsn=9" in urls[0]
 
 
+@pytest.mark.parametrize("bad_to_lsn", [0, -1])
+def test_entries_rejects_to_lsn_below_one(bad_to_lsn):
+    client, urls = _paged_client(PAGES)
+    with pytest.raises(ValueError, match="to_lsn must be >= 1"):
+        client.entries("p", "b", to_lsn=bad_to_lsn)
+    assert urls == []
+
+
 def test_entries_rejects_a_page_that_does_not_advance():
     page = {"entries": [{"lsn": 9}, {"lsn": 8}], "has_more": True}
     client = ArgonClient("http://argon.test")

@@ -289,7 +289,12 @@ class ArgonClient:
 
         Follows the server's pages (it caps each at 500 entries) until
         `has_more` is false, so the whole history, or the whole filtered
-        range, is returned."""
+        range, is returned.
+
+        ``to_lsn`` must be ``None`` (no upper bound) or ``>= 1``; passing a
+        value below 1 raises ``ValueError`` before sending any request."""
+        if to_lsn is not None and to_lsn < 1:
+            raise ValueError("to_lsn must be >= 1")
         base = {"from_lsn": from_lsn, "actor": actor, "collection": collection}
         upper = to_lsn
         out: list[dict] = []
