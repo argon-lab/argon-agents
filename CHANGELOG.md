@@ -6,6 +6,11 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ## [Unreleased]
 
+### Added
+
+- `undo()` accepts `merge_plan_id=` to revert exactly the changes an applied
+  merge made; `from_lsn` is now optional.
+
 ### Fixed
 
 - The older `ArgonClient` methods now percent-encode the project, branch,

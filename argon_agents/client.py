@@ -245,18 +245,41 @@ class ArgonClient:
         self,
         project: str,
         branch: str,
-        from_lsn: int,
+        from_lsn: Optional[int] = None,
         to_lsn: Optional[int] = None,
         actor: Optional[str] = None,
         dry_run: bool = False,
+        *,
+        merge_plan_id: Optional[str] = None,
     ) -> dict:
-        body: dict[str, Any] = {"from_lsn": from_lsn, "dry_run": dry_run}
-        if to_lsn is not None:
-            body["to_lsn"] = to_lsn
-        if actor:
-            body["actor"] = actor
-        return self._call("POST", self._path("projects", project, "branches", branch, "undo"), body)
+        """Revert a range of LSNs or an applied merge plan.
 
+        ``merge_plan_id`` cannot be combined with ``from_lsn``, ``to_lsn``, or ``actor``.
+        """
+        if merge_plan_id is not None:
+            if from_lsn is not None or to_lsn is not None or actor is not None:
+                raise ValueError(
+                    "merge_plan_id cannot be combined with from_lsn, to_lsn, or actor"
+                )
+            body: dict[str, Any] = {
+                "merge_plan_id": merge_plan_id,
+                "dry_run": dry_run,
+            }
+        else:
+            if from_lsn is None:
+                raise ValueError("Either from_lsn or merge_plan_id must be provided")
+            body = {"from_lsn": from_lsn, "dry_run": dry_run}
+            if to_lsn is not None:
+                body["to_lsn"] = to_lsn
+            if actor:
+                body["actor"] = actor
+
+        return self._call(
+            "POST",
+            self._path("projects", project, "branches", branch, "undo"),
+            body,
+        )
+    
     def snapshot(self, project: str, branch: str) -> dict:
         return self._call("POST", self._path("projects", project, "branches", branch, "snapshots"))
 

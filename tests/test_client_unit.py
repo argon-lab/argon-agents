@@ -380,3 +380,43 @@ def test_sandbox_expires_parses_server_timestamp(timestamp, microsecond, offset_
         tzinfo=datetime.timezone(datetime.timedelta(hours=offset_hours)),
     ).isoformat()
     assert sandbox.expires_at == timestamp
+
+def test_undo_supports_merge_plan_id():
+    client, sent = _client({"undone": True})
+    assert client.undo("p", "b", merge_plan_id="mp1") == {"undone": True}
+    client.undo("p", "b", dry_run=True, merge_plan_id="mp2")
+    assert sent == [
+        ("POST", "http://argon.test/api/v1/projects/p/branches/b/undo", {"merge_plan_id": "mp1", "dry_run": False}),
+        ("POST", "http://argon.test/api/v1/projects/p/branches/b/undo", {"merge_plan_id": "mp2", "dry_run": True}),
+    ]
+
+
+def test_undo_preserves_positional_lsn_signature():
+    client, sent = _client({"undone": True})
+    client.undo("p", "b", 10, 12, "agent:x", True)
+    assert sent == [
+        (
+            "POST",
+            "http://argon.test/api/v1/projects/p/branches/b/undo",
+            {"from_lsn": 10, "to_lsn": 12, "actor": "agent:x", "dry_run": True},
+        )
+    ]
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"from_lsn": 5},
+    {"to_lsn": 10},
+    {"actor": "agent:x"},
+])
+def test_undo_rejects_merge_plan_id_combined_with_lsn_or_actor(kwargs):
+    client, sent = _client({"undone": True})
+    with pytest.raises(ValueError):
+        client.undo("p", "b", merge_plan_id="mp1", **kwargs)
+    assert sent == []
+
+
+def test_undo_rejects_missing_target():
+    client, sent = _client({"undone": True})
+    with pytest.raises(ValueError):
+        client.undo("p", "b")
+    assert sent == []
