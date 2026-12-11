@@ -10,6 +10,7 @@ through the branch's change stream.
 from __future__ import annotations
 
 import datetime
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -27,9 +28,18 @@ class ArgonError(RuntimeError):
 
 
 class ArgonClient:
-    """Client for the Argon REST API (default http://localhost:8080)."""
+    """Client for the Argon REST API.
 
-    def __init__(self, api_url: str = "http://localhost:8080", timeout: float = 30.0, *, token: Optional[str] = None):
+    ``api_url`` and ``token`` fall back to the ``ARGON_API_URL`` and
+    ``ARGON_API_TOKEN`` environment variables (default URL
+    http://localhost:8080); explicit arguments take precedence.
+    """
+
+    def __init__(self, api_url: Optional[str] = None, timeout: float = 30.0, *, token: Optional[str] = None):
+        if api_url is None:
+            api_url = os.environ.get("ARGON_API_URL") or "http://localhost:8080"
+        if token is None:
+            token = os.environ.get("ARGON_API_TOKEN")
         self.api_url = api_url.rstrip("/")
         self.timeout = timeout
         self._session = requests.Session()

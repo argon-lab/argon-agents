@@ -80,6 +80,22 @@ Use a separate sandbox for each agent. For a protected API, pass
 `ArgonClient(api_url, token=...)`; never give an agent a production service
 credential. Inspect `argon.capture_status()` if capture reports degraded.
 
+`ArgonClient()` reads `ARGON_API_URL` and `ARGON_API_TOKEN` from the
+environment, so no URL needs to be repeated in scripts:
+
+```bash
+export ARGON_API_URL=http://localhost:1818   # argon console's port
+export ARGON_API_TOKEN=...                   # only for a protected API
+```
+
+```python
+argon = ArgonClient()                        # uses both variables
+```
+
+Explicit arguments always win over the environment; an unset or empty
+variable is ignored. Without `ARGON_API_URL` the default remains
+`http://localhost:8080`.
+
 From SDK 0.3.0 with Argon 2.10.0 or later, `create_sandbox(...,
 credential=True)` and `ArgonCheckpointSaver.from_sandbox(...,
 credential=True)` return a connection string for a MongoDB user that can

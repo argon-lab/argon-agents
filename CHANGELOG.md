@@ -8,6 +8,10 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ### Added
 
+- `ArgonClient()` now reads `ARGON_API_URL` and `ARGON_API_TOKEN` from the
+  environment when `api_url` and `token` are omitted. Explicit arguments
+  still win and empty variables count as unset; the default URL remains
+  `http://localhost:8080`.
 - `undo()` accepts `merge_plan_id=` to revert exactly the changes an applied
   merge made; `from_lsn` is now optional.
 

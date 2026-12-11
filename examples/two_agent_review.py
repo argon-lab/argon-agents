@@ -8,7 +8,6 @@ Set ARGON_API_URL and optionally ARGON_API_TOKEN for your local deployment.
 """
 
 import json
-import os
 import uuid
 
 from argon_agents import ArgonClient
@@ -55,6 +54,5 @@ def run_review(argon, project):
 
 
 if __name__ == "__main__":
-    client = ArgonClient(os.environ.get("ARGON_API_URL", "http://localhost:8080"),
-                         token=os.environ.get("ARGON_API_TOKEN"))
+    client = ArgonClient()
     print(json.dumps(run_review(client, "review-" + uuid.uuid4().hex[:8]), indent=2))
