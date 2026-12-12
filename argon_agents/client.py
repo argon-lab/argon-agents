@@ -401,7 +401,7 @@ class Sandbox:
     #: ``None`` once the sandbox has been kept (no TTL).
     expires_at: Optional[str]
     forked_from: str
-    _client: ArgonClient = field(repr=False, default=None)
+    _client: ArgonClient = field(repr=False, default=None)  # type: ignore[assignment]
     #: Secondary indexes the checkout built (Argon 2.11.0 or later).
     indexes: int = 0
     #: Indexes built without their TTL expiry, or not built because the

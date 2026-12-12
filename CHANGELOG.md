@@ -17,6 +17,9 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 - `ArgonClient.list_snapshots(project, branch="main")` wraps
   `GET /projects/:p/branches/:b/snapshots` and returns `[]` when the branch
   has none. The route arrived after Argon 2.13.3; older engines answer 404.
+- The package now ships a `py.typed` marker and the `Typing :: Typed`
+  classifier, so mypy and pyright use its type annotations instead of
+  treating it as untyped.
 
 ### Fixed
 

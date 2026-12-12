@@ -20,7 +20,7 @@ store.
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 from langgraph.checkpoint.mongodb import MongoDBSaver
 from pymongo import MongoClient
@@ -32,7 +32,7 @@ class ArgonCheckpointSaver(MongoDBSaver):
     """The official MongoDB checkpointer, running on an Argon branch."""
 
     def __init__(self, connection_string: str, *, sandbox: Optional[Sandbox] = None, **kwargs):
-        client = MongoClient(connection_string)
+        client: MongoClient[dict[str, Any]] = MongoClient(connection_string)
         db_name = client.get_default_database().name
         # Prepare collections before the saver can upsert rapidly. MongoDB
         # cannot provide exact images retroactively for a newly created collection.
