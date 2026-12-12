@@ -33,6 +33,42 @@ def _client(reply: dict):
     return client, sent
 
 
+def test_api_url_from_env_when_argument_omitted(monkeypatch):
+    monkeypatch.setenv("ARGON_API_URL", "http://env.test/")
+    assert ArgonClient().api_url == "http://env.test"
+
+
+def test_explicit_api_url_wins_over_env(monkeypatch):
+    monkeypatch.setenv("ARGON_API_URL", "http://env.test")
+    assert ArgonClient("http://explicit.test").api_url == "http://explicit.test"
+
+
+def test_empty_api_url_env_is_ignored(monkeypatch):
+    monkeypatch.setenv("ARGON_API_URL", "")
+    assert ArgonClient().api_url == "http://localhost:8080"
+
+
+def test_default_api_url_when_env_unset(monkeypatch):
+    monkeypatch.delenv("ARGON_API_URL", raising=False)
+    assert ArgonClient().api_url == "http://localhost:8080"
+
+
+def test_token_header_from_env(monkeypatch):
+    monkeypatch.setenv("ARGON_API_TOKEN", "env-token")
+    assert ArgonClient()._session.headers["Authorization"] == "Bearer env-token"
+
+
+def test_explicit_token_wins_over_env(monkeypatch):
+    monkeypatch.setenv("ARGON_API_TOKEN", "env-token")
+    client = ArgonClient(token="explicit-token")
+    assert client._session.headers["Authorization"] == "Bearer explicit-token"
+
+
+def test_empty_token_env_is_ignored(monkeypatch):
+    monkeypatch.setenv("ARGON_API_TOKEN", "")
+    assert "Authorization" not in ArgonClient()._session.headers
+
+
 REPLY = {
     "branch": "sb", "connection_string": "mongodb://u:p@h/argon_br_1?authSource=argon_br_1",
     "expires_at": "2026-11-21T00:00:00Z", "forked_from": "main",
