@@ -213,6 +213,14 @@ sandbox.keep()                                     # remove the TTL; discard it 
 `list_sandboxes` omits `connection_string` for a sandbox created with
 `credential=True`.
 
+```python
+argon.snapshot("my-project", "main")                # snapshot the branch now
+argon.list_snapshots("my-project", "main")          # snapshot dicts, newest first
+```
+
+`list_snapshots` needs an Argon engine newer than 2.13.3; older engines
+answer 404.
+
 ## Branches from pins, time travel and merge plans
 
 ```python

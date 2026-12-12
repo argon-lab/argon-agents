@@ -131,6 +131,33 @@ def test_list_sandboxes_treats_null_as_empty():
     assert client.list_sandboxes("p") == []
 
 
+def test_list_snapshots_sends_get_and_unwraps_list():
+    snapshots = [{"collection": "orders", "lsn": 7, "doc_count": 3}]
+    client, sent = _client({"snapshots": snapshots})
+    assert client.list_snapshots("p", "exp#2") == snapshots
+    assert sent == [("GET", "http://argon.test/api/v1/projects/p/branches/exp%232/snapshots", {})]
+
+
+def test_list_snapshots_defaults_to_main():
+    client, sent = _client({"snapshots": []})
+    client.list_snapshots("p")
+    assert urlsplit(sent[0][1]).path == "/api/v1/projects/p/branches/main/snapshots"
+
+
+@pytest.mark.parametrize("reply", [{"snapshots": None}, {"snapshots": []}, {}])
+def test_list_snapshots_empty(reply):
+    client, _ = _client(reply)
+    assert client.list_snapshots("p", "main") == []
+
+
+def test_list_snapshots_raises_on_older_engines():
+    client, _ = _client({})
+    client._session.request = lambda *a, **kw: _Response({"error": "not found"}, status=404)
+    with pytest.raises(ArgonError) as exc:
+        client.list_snapshots("p", "main")
+    assert exc.value.status == 404
+
+
 def test_extend_sandbox_sends_ttl_minutes():
     client, sent = _client({"expires_at": "2026-12-01T00:00:00Z"})
     assert client.extend_sandbox("p", "sb", 30) == {"expires_at": "2026-12-01T00:00:00Z"}
@@ -385,6 +412,7 @@ def test_every_project_segment_method_encodes():
         ("merge_preview", ("p#1", "b?2"), "projects/p%231/branches/b%3F2/merge-preview"),
         ("merge_apply", ("a/b#1",), "merge-plans/a%2Fb%231/apply"),
         ("snapshot", ("p#1", "b?2"), "projects/p%231/branches/b%3F2/snapshots"),
+        ("list_snapshots", ("p#1", "b?2"), "projects/p%231/branches/b%3F2/snapshots"),
         ("time_travel_info", ("p#1", "b?2"), "projects/p%231/branches/b%3F2/time-travel"),
         ("undo", ("p#1", "b?2", 5), "projects/p%231/branches/b%3F2/undo"),
         ("entries", ("p#1", "b?2"), "projects/p%231/branches/b%3F2/entries"),
