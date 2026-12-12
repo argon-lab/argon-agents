@@ -283,6 +283,18 @@ class ArgonClient:
     def snapshot(self, project: str, branch: str) -> dict:
         return self._call("POST", self._path("projects", project, "branches", branch, "snapshots"))
 
+    def list_snapshots(self, project: str, branch: str = "main") -> list[dict]:
+        """Every snapshot of a branch, newest ``lsn`` first; each one covers
+        one collection and has its ``lsn``, ``collection``, ``doc_count`` and
+        ``created_at``. Returns an empty list when there are none.
+
+        The route arrived after Argon 2.13.3 (argon-lab/argon#262); 2.13.3 and
+        older engines answer 404, which raises ``ArgonError``. An unknown
+        project or branch is also a 404.
+        """
+        path = self._path("projects", project, "branches", branch, "snapshots")
+        return self._call("GET", path).get("snapshots") or []
+
     def time_travel_info(self, project: str, branch: str) -> dict:
         return self._call("GET", self._path("projects", project, "branches", branch, "time-travel"))
 

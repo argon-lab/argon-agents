@@ -10,6 +10,9 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 - `undo()` accepts `merge_plan_id=` to revert exactly the changes an applied
   merge made; `from_lsn` is now optional.
+- `ArgonClient.list_snapshots(project, branch="main")` wraps
+  `GET /projects/:p/branches/:b/snapshots` and returns `[]` when the branch
+  has none. The route arrived after Argon 2.13.3; older engines answer 404.
 
 ### Fixed
 
