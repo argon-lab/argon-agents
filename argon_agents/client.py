@@ -27,6 +27,24 @@ class ArgonError(RuntimeError):
         self.status = status
 
 
+class ArgonConnectionError(ArgonError):
+    """The API server could not be reached, so the call never ran.
+
+    ``status`` is ``0``: no HTTP answer was read, unlike the other
+    ``ArgonError`` subclasses whose ``status`` is the response code.
+    """
+
+    def __init__(self, api_url: str, reason: str):
+        RuntimeError.__init__(
+            self,
+            f"cannot reach the Argon API server at {api_url}: {reason}. "
+            "Check that `argon console` (or the API server) is running there, "
+            "or pass the right URL to `ArgonClient(api_url)` or `ARGON_API_URL`.",
+        )
+        self.status = 0
+        self.api_url = api_url
+
+
 class ArgonClient:
     """Client for the Argon REST API.
 
@@ -60,9 +78,14 @@ class ArgonClient:
         return "/" + "/".join(cls._seg(*segments))
 
     def _call(self, method: str, path: str, json: Optional[dict] = None) -> dict:
-        response = self._session.request(
-            method, f"{self.api_url}/api/v1{path}", json=json or {}, timeout=self.timeout
-        )
+        try:
+            response = self._session.request(
+                method, f"{self.api_url}/api/v1{path}", json=json or {}, timeout=self.timeout
+            )
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            # The first error most people meet: nothing is listening, or it is
+            # slower than the timeout. Same type they already catch (#58).
+            raise ArgonConnectionError(self.api_url, str(exc)) from exc
         body: dict[str, Any] = {}
         if response.content:
             try:

@@ -5,8 +5,9 @@ import json
 from urllib.parse import urlsplit
 
 import pytest
+import requests
 
-from argon_agents import ArgonClient, ArgonError
+from argon_agents import ArgonClient, ArgonConnectionError, ArgonError
 from argon_agents.client import Sandbox
 
 
@@ -484,3 +485,40 @@ def test_undo_rejects_missing_target():
     with pytest.raises(ValueError):
         client.undo("p", "b")
     assert sent == []
+
+# ── #58: an unreachable server is an ArgonError, not a requests exception ──
+
+def _client_that_raises(exc):
+    client = ArgonClient("http://argon.test")
+
+    def request(method, url, json=None, timeout=None):
+        raise exc
+
+    client._session.request = request
+    return client
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [
+        requests.ConnectionError("Max retries exceeded with url: /api/v1/projects"),
+        requests.Timeout("read timed out"),
+    ],
+)
+def test_unreachable_server_raises_argon_connection_error(exc):
+    client = _client_that_raises(exc)
+    with pytest.raises(ArgonConnectionError) as caught:
+        client.list_projects()
+    err = caught.value
+    assert isinstance(err, ArgonError)
+    assert err.status == 0
+    assert "http://argon.test" in str(err)
+    assert "argon console" in str(err)
+    assert err.__cause__ is exc
+
+
+def test_connection_error_exported_at_package_level():
+    import argon_agents
+
+    assert argon_agents.ArgonConnectionError is ArgonConnectionError
+    assert "ArgonConnectionError" in argon_agents.__all__

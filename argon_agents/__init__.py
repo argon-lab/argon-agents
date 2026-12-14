@@ -6,10 +6,16 @@ copy of state to work against (a sandbox with a TTL), and an undo/merge
 story for whatever the agent did to it.
 """
 
-from .client import ArgonClient, ArgonError, Sandbox
+from .client import ArgonClient, ArgonConnectionError, ArgonError, Sandbox
 from .mem0 import sandboxed_mem0_config
 
-__all__ = ["ArgonClient", "ArgonError", "Sandbox", "sandboxed_mem0_config"]
+__all__ = [
+    "ArgonClient",
+    "ArgonConnectionError",
+    "ArgonError",
+    "Sandbox",
+    "sandboxed_mem0_config",
+]
 
 try:  # langgraph extras are optional
     from .langgraph import ArgonCheckpointSaver  # noqa: F401

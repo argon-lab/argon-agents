@@ -8,6 +8,11 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ### Added
 
+- `ArgonConnectionError`, raised (chained from the `requests` error) when the
+  API server cannot be reached or times out. It subclasses `ArgonError`, so
+  code that catches `ArgonError` catches it, and its message names the URL and
+  suggests checking that `argon console` runs there. Its `status` is `0`.
+
 - `ArgonClient()` now reads `ARGON_API_URL` and `ARGON_API_TOKEN` from the
   environment when `api_url` and `token` are omitted. Explicit arguments
   still win and empty variables count as unset; the default URL remains
