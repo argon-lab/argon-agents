@@ -92,9 +92,11 @@ export ARGON_API_TOKEN=...                   # only for a protected API
 argon = ArgonClient()                        # uses both variables
 ```
 
-Explicit arguments always win over the environment; an unset or empty
-variable is ignored. Without `ARGON_API_URL` the default remains
-`http://localhost:8080`.
+Empty environment variables are ignored. The default URL is
+`http://localhost:8080`. The client uses the environment token only for
+the configured URL (or that default), ignoring trailing slashes. If you
+pass a different URL, pass its own `token=` explicitly. Use `token=""` to
+skip the environment token even for the configured URL.
 
 From SDK 0.3.0 with Argon 2.10.0 or later, `create_sandbox(...,
 credential=True)` and `ArgonCheckpointSaver.from_sandbox(...,

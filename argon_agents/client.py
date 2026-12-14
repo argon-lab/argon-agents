@@ -32,15 +32,15 @@ class ArgonClient:
 
     ``api_url`` and ``token`` fall back to the ``ARGON_API_URL`` and
     ``ARGON_API_TOKEN`` environment variables (default URL
-    http://localhost:8080); explicit arguments take precedence.
+    http://localhost:8080). The environment token applies only to that
+    configured base URL. Pass a token explicitly for another API.
     """
 
     def __init__(self, api_url: Optional[str] = None, timeout: float = 30.0, *, token: Optional[str] = None):
-        if api_url is None:
-            api_url = os.environ.get("ARGON_API_URL") or "http://localhost:8080"
-        if token is None:
+        configured_url = (os.environ.get("ARGON_API_URL") or "http://localhost:8080").rstrip("/")
+        self.api_url = configured_url if api_url is None else api_url.rstrip("/")
+        if token is None and self.api_url == configured_url:
             token = os.environ.get("ARGON_API_TOKEN")
-        self.api_url = api_url.rstrip("/")
         self.timeout = timeout
         self._session = requests.Session()
         if token:

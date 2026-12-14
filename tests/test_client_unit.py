@@ -58,6 +58,33 @@ def test_token_header_from_env(monkeypatch):
     assert ArgonClient()._session.headers["Authorization"] == "Bearer env-token"
 
 
+@pytest.mark.parametrize("configured, requested, expected", [
+    (None, "http://localhost:8080/", True),
+    ("", "http://localhost:1818", False),
+    ("https://argon.test/team/", "https://argon.test/team", True),
+    ("https://argon.test/team", "https://argon.test/other", False),
+    ("https://argon.test", "http://argon.test", False),
+    ("https://argon.test", "https://argon.test:8080", False),
+    ("https://argon.test", "https://other.test", False),
+])
+def test_env_token_stays_with_configured_api(monkeypatch, configured, requested, expected):
+    if configured is None:
+        monkeypatch.delenv("ARGON_API_URL", raising=False)
+    else:
+        monkeypatch.setenv("ARGON_API_URL", configured)
+    monkeypatch.setenv("ARGON_API_TOKEN", "env-token")
+    client = ArgonClient(requested)
+    assert client._session.headers.get("Authorization") == ("Bearer env-token" if expected else None)
+
+
+def test_explicit_token_controls_other_api_and_can_disable_auth(monkeypatch):
+    monkeypatch.setenv("ARGON_API_URL", "https://argon.test")
+    monkeypatch.setenv("ARGON_API_TOKEN", "env-token")
+    other = ArgonClient("https://other.test", token="other-token")
+    assert other._session.headers["Authorization"] == "Bearer other-token"
+    assert "Authorization" not in ArgonClient(token="")._session.headers
+
+
 def test_explicit_token_wins_over_env(monkeypatch):
     monkeypatch.setenv("ARGON_API_TOKEN", "env-token")
     client = ArgonClient(token="explicit-token")
