@@ -30,7 +30,7 @@ SDK 0.2.0 and 0.3.0 require Argon 2.1.1 or a compatible later release; `credenti
 2.1.1 remains compatible; 2.1.0 has a shutdown bug. Release wheels and source
 archives are also attached to
 [GitHub Releases](https://github.com/argon-lab/argon-agents/releases); see the
-[changelog](CHANGELOG.md).
+[changelog](https://github.com/argon-lab/argon-agents/blob/main/CHANGELOG.md).
 
 ```bash
 python3 -m pip install --upgrade argon-agents
@@ -40,7 +40,7 @@ python3 -m pip install --upgrade 'argon-agents[langgraph]'
 These commands install or upgrade to the latest published SDK from PyPI. The
 release workflow verifies the registry and installs its wheel in a fresh
 environment before declaring a publication complete. See
-[release operations](RELEASING.md).
+[release operations](https://github.com/argon-lab/argon-agents/blob/main/RELEASING.md).
 
 Requires a running [Argon API server](https://github.com/argon-lab/argon),
 for example `argon console --no-browser` (port 1818), backed by a MongoDB 6.0,
@@ -126,14 +126,24 @@ status. Retention limits history unless pinned.
 
 ## Run the complete review workflow
 
-The [two-agent example](examples/two_agent_review.py) uses ordinary pymongo
-and no paid model: both agents start from one pin, propose different order
-prices, merge the reviewed result, surface the competing conflict, discard
-it, then undo the adopted change and assert the original data is restored.
+Use a disposable local replica set and the console above. The
+[two-agent example](https://github.com/argon-lab/argon-agents/blob/8d0c53270ce705b587a38455179e89bd5a05f34c/examples/two_agent_review.py)
+creates a fresh project with one synthetic order. Two agents propose prices
+of 44 and 1 from the same pin. Only the first change merges into that
+project’s `main`. No model key or external database is needed.
+
+After installing the SDK, download the script into an empty directory,
+inspect it and run it there with the same Python environment.
 
 ```bash
-ARGON_API_URL=http://localhost:1818 python examples/two_agent_review.py
+curl -fLO https://raw.githubusercontent.com/argon-lab/argon-agents/8d0c53270ce705b587a38455179e89bd5a05f34c/examples/two_agent_review.py
+ARGON_API_URL=http://localhost:1818 python3 two_agent_review.py
 ```
+
+Expect `reviewed_price: 44`, `conflicts: 1` and `restored_price: 49` after
+undo. Each run uses a new project. On success the script discards its
+sandboxes and deletes the pin. The project and history remain until you
+remove the disposable test environment.
 
 ## LangGraph
 
