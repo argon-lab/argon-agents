@@ -137,7 +137,7 @@ inspect it and run it there with the same Python environment.
 
 ```bash
 curl -fLO https://raw.githubusercontent.com/argon-lab/argon-agents/8d0c53270ce705b587a38455179e89bd5a05f34c/examples/two_agent_review.py
-ARGON_API_URL=http://localhost:1818 python3 two_agent_review.py
+ARGON_API_URL=http://localhost:1818 ARGON_API_TOKEN='' python3 two_agent_review.py
 ```
 
 Expect `reviewed_price: 44`, `conflicts: 1` and `restored_price: 49` after
