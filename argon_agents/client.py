@@ -33,9 +33,11 @@ class ArgonConnectionError(ArgonError):
     ``status`` is ``0``: no HTTP answer was read, unlike the other
     ``ArgonError`` subclasses whose ``status`` is the response code.
 
-    A connection error means nothing was sent, or no connection was made.
-    A read timeout means the request may still have been applied, so check
-    the result (for example the branch or merge plan) before retrying.
+    A connection error usually means nothing was sent. If the connection
+    dropped after the request went out (the reason says `Connection aborted`),
+    the request may have been applied, as with a read timeout. A read timeout
+    means the request may still have been applied, so check the result (for
+    example the branch or merge plan) before retrying.
     """
 
     def __init__(
