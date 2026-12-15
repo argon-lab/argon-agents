@@ -502,7 +502,7 @@ def _client_that_raises(exc):
     "exc",
     [
         requests.ConnectionError("Max retries exceeded with url: /api/v1/projects"),
-        requests.Timeout("read timed out"),
+        requests.ConnectTimeout("connect timed out"),
     ],
 )
 def test_unreachable_server_raises_argon_connection_error(exc):
@@ -514,6 +514,29 @@ def test_unreachable_server_raises_argon_connection_error(exc):
     assert err.status == 0
     assert "http://argon.test" in str(err)
     assert "argon console" in str(err)
+    assert "cannot reach" in str(err)
+    assert "may still have been applied" not in str(err)
+    assert err.__cause__ is exc
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [
+        requests.ReadTimeout("read timed out"),
+        requests.Timeout("read timed out"),
+    ],
+)
+def test_read_timeout_warns_the_request_may_have_been_applied(exc):
+    client = _client_that_raises(exc)
+    with pytest.raises(ArgonConnectionError) as caught:
+        client.list_projects()
+    err = caught.value
+    assert isinstance(err, ArgonError)
+    assert err.status == 0
+    assert "http://argon.test" in str(err)
+    assert "did not answer within 30.0 s" in str(err)
+    assert "may still have been applied" in str(err)
+    assert "cannot reach" not in str(err)
     assert err.__cause__ is exc
 
 

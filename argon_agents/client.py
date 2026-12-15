@@ -28,19 +28,37 @@ class ArgonError(RuntimeError):
 
 
 class ArgonConnectionError(ArgonError):
-    """The API server could not be reached, so the call never ran.
+    """The API server could not be reached, or did not answer in time.
 
     ``status`` is ``0``: no HTTP answer was read, unlike the other
     ``ArgonError`` subclasses whose ``status`` is the response code.
+
+    A connection error means nothing was sent, or no connection was made.
+    A read timeout means the request may still have been applied, so check
+    the result (for example the branch or merge plan) before retrying.
     """
 
-    def __init__(self, api_url: str, reason: str):
-        RuntimeError.__init__(
-            self,
-            f"cannot reach the Argon API server at {api_url}: {reason}. "
-            "Check that `argon console` (or the API server) is running there, "
-            "or pass the right URL to `ArgonClient(api_url)` or `ARGON_API_URL`.",
-        )
+    def __init__(
+        self,
+        api_url: str,
+        reason: str,
+        *,
+        timed_out: bool = False,
+        timeout: Optional[float] = None,
+    ):
+        if timed_out:
+            message = (
+                f"the Argon API server at {api_url} did not answer within {timeout} s; "
+                "the request may still have been applied, so check its result "
+                "(for example the branch or merge plan) before retrying."
+            )
+        else:
+            message = (
+                f"cannot reach the Argon API server at {api_url}: {reason}. "
+                "Check that `argon console` (or the API server) is running there, "
+                "or pass the right URL to `ArgonClient(api_url)` or `ARGON_API_URL`."
+            )
+        RuntimeError.__init__(self, message)
         self.status = 0
         self.api_url = api_url
 
@@ -82,10 +100,17 @@ class ArgonClient:
             response = self._session.request(
                 method, f"{self.api_url}/api/v1{path}", json=json or {}, timeout=self.timeout
             )
-        except (requests.ConnectionError, requests.Timeout) as exc:
-            # The first error most people meet: nothing is listening, or it is
-            # slower than the timeout. Same type they already catch (#58).
+        except requests.ConnectionError as exc:
+            # Nothing is listening, or no connection was made. Check this first:
+            # requests.ConnectTimeout subclasses both ConnectionError and Timeout.
             raise ArgonConnectionError(self.api_url, str(exc)) from exc
+        except requests.Timeout as exc:
+            # The request was sent and no answer came back in time, so a
+            # merge or undo may still have been applied. Same type as above
+            # (#58), but the message must not invite a blind retry.
+            raise ArgonConnectionError(
+                self.api_url, str(exc), timed_out=True, timeout=self.timeout
+            ) from exc
         body: dict[str, Any] = {}
         if response.content:
             try:
