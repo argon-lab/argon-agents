@@ -457,6 +457,7 @@ class Sandbox:
     #: Indexes built without their TTL expiry, or not built because the
     #: sandbox's data violates them (Argon 2.11.0 or later).
     index_notes: list[str] = field(default_factory=list)
+    _discarded: bool = field(default=False, repr=False, compare=False)
 
     @classmethod
     def _from_response(cls, client: ArgonClient, project: str, resp: dict) -> "Sandbox":
@@ -515,6 +516,30 @@ class Sandbox:
 
     def discard(self) -> None:
         self._client.delete_branch(self.project, self.branch)
+        self._discarded = True
+
+    def __enter__(self) -> "Sandbox":
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> bool:
+        # A kept sandbox has no expiry and stays. One already discarded,
+        # for example after a merge inside the block, is already gone.
+        if self._discarded or self.expires_at is None:
+            return False
+        try:
+            self.discard()
+        except ArgonError as err:
+            if err.status == 404:
+                # Already gone counts as success.
+                self._discarded = True
+                return False
+            if exc_type is None:
+                raise
+            # Do not hide the exception already leaving the block.
+        except Exception:
+            if exc_type is None:
+                raise
+        return False
 
     @property
     def expires(self) -> Optional[datetime.datetime]:

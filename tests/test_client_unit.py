@@ -513,6 +513,80 @@ def test_undo_rejects_missing_target():
         client.undo("p", "b")
     assert sent == []
 
+
+def _sandbox(discard_error=None):
+    client, sent = _client({})
+    if discard_error is not None:
+        def request(method, url, json=None, timeout=None):
+            sent.append((method, url, json))
+            raise discard_error
+
+        client._session.request = request
+    sandbox = Sandbox(
+        project="p",
+        branch="sb",
+        connection_string="mongodb://host/db",
+        expires_at="2027-01-01T00:00:00Z",
+        forked_from="main",
+        _client=client,
+    )
+    return sandbox, sent
+
+
+def test_sandbox_with_block_discards_on_normal_exit():
+    sandbox, sent = _sandbox()
+    with sandbox as entered:
+        assert entered is sandbox
+        assert sent == []
+    assert [method for method, _, _ in sent] == ["DELETE"]
+
+
+def test_sandbox_with_block_discards_and_propagates_exception():
+    sandbox, sent = _sandbox()
+    with pytest.raises(ValueError, match="agent failed"):
+        with sandbox:
+            raise ValueError("agent failed")
+    assert [method for method, _, _ in sent] == ["DELETE"]
+
+
+def test_sandbox_keep_inside_block_prevents_discard(monkeypatch):
+    sandbox, sent = _sandbox()
+    monkeypatch.setattr(
+        sandbox._client, "keep_sandbox", lambda p, b: {"kept": True}
+    )
+    with sandbox:
+        sandbox.keep()
+    assert sent == []
+
+
+def test_sandbox_already_discarded_inside_block_is_not_discarded_twice():
+    sandbox, sent = _sandbox()
+    with sandbox:
+        sandbox.discard()
+    assert [method for method, _, _ in sent] == ["DELETE"]
+
+
+def test_sandbox_failing_discard_does_not_replace_block_exception():
+    sandbox, sent = _sandbox(ArgonError(500, "discard failed"))
+    with pytest.raises(ValueError, match="agent failed"):
+        with sandbox:
+            raise ValueError("agent failed")
+    assert [method for method, _, _ in sent] == ["DELETE"]
+
+
+def test_sandbox_failing_discard_raises_on_normal_exit():
+    sandbox, sent = _sandbox(ArgonError(500, "discard failed"))
+    with pytest.raises(ArgonError, match="discard failed"):
+        with sandbox:
+            pass
+    assert [method for method, _, _ in sent] == ["DELETE"]
+
+
+def test_sandbox_already_gone_on_exit_counts_as_success():
+    sandbox, sent = _sandbox(ArgonError(404, "branch not found"))
+    with sandbox:
+        pass
+    assert [method for method, _, _ in sent] == ["DELETE"]
 # ── #58: an unreachable server is an ArgonError, not a requests exception ──
 
 def _client_that_raises(exc):

@@ -6,6 +6,14 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ## [Unreleased]
 
+### Added
+
+- `Sandbox` is a context manager. Leaving a `with` block discards the
+  sandbox, even when the block raises, unless `keep()` was called or it
+  was already discarded. A sandbox that is already gone counts as
+  success, and a discard failure never replaces an exception already
+  leaving the block.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added

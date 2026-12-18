@@ -69,6 +69,16 @@ print(plan)                            # inspect changes and conflicts
 # Or reject the proposal with sandbox.discard().
 ```
 
+A sandbox is also a context manager. Leaving the `with` block discards it,
+even when the agent raises, so no `try/finally` is needed. Call
+`sandbox.keep()` inside the block to keep it instead:
+
+```python
+with argon.create_sandbox("support-bot", ttl_minutes=60) as sandbox:
+    db = sandbox.pymongo_database()
+    run_agent(db)
+# discarded here, unless keep() was called
+```
 A server that is not running, or that does not answer within the client timeout,
 raises `ArgonConnectionError`. It is an `ArgonError` with `status == 0` because no
 HTTP answer was read, and its message names the URL it tried, so a bare
