@@ -13,6 +13,9 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
   was already discarded. A sandbox that is already gone counts as
   success, and a discard failure never replaces an exception already
   leaving the block.
+- `ArgonClient.discard_sandbox(project, branch)` discards a sandbox by
+  branch name, including one found through `list_sandboxes()`.
+  `Sandbox.discard()` uses the same sandbox endpoint.
 
 ## [0.5.0] - 2026-12-14
 

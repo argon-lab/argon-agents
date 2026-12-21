@@ -239,6 +239,10 @@ sandbox.keep()                                     # remove the TTL; discard it 
 # Or by branch name: argon.extend_sandbox(project, branch, 30), argon.keep_sandbox(project, branch)
 ```
 
+To discard a sandbox from a fresh client, pass the branch name from
+`list_sandboxes()` to `argon.discard_sandbox(project, branch)`. Stop native
+writers before discarding.
+
 `list_sandboxes` omits `connection_string` for a sandbox created with
 `credential=True`.
 

@@ -218,6 +218,10 @@ class ArgonClient:
         ``{"kept": True}``."""
         return self._call("POST", self._path("projects", project, "sandboxes", branch, "keep"))
 
+    def discard_sandbox(self, project: str, branch: str) -> None:
+        """Discard an existing sandbox by branch name, without a Sandbox object."""
+        self._call("DELETE", self._path("projects", project, "sandboxes", branch))
+
     # -- pins (reproducible eval datasets) -----------------------------------
 
     def create_pin(
@@ -515,7 +519,7 @@ class Sandbox:
         return f"expires {self.expires_at}"
 
     def discard(self) -> None:
-        self._client.delete_branch(self.project, self.branch)
+        self._client.discard_sandbox(self.project, self.branch)
         self._discarded = True
 
     def __enter__(self) -> "Sandbox":
