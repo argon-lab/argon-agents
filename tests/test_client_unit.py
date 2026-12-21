@@ -159,6 +159,18 @@ def test_list_sandboxes_treats_null_as_empty():
     assert client.list_sandboxes("p") == []
 
 
+def test_discard_sandbox_by_name_returned_from_list():
+    client, sent = _client({"sandboxes": [{"branch": {"name": "run#2"}}]})
+    project = "p 1"
+    sandbox, = client.list_sandboxes(project)
+
+    assert client.discard_sandbox(project, sandbox["branch"]["name"]) is None
+    assert sent == [
+        ("GET", "http://argon.test/api/v1/projects/p%201/sandboxes", {}),
+        ("DELETE", "http://argon.test/api/v1/projects/p%201/sandboxes/run%232", {}),
+    ]
+
+
 def test_list_snapshots_sends_get_and_unwraps_list():
     snapshots = [{"collection": "orders", "lsn": 7, "doc_count": 3}]
     client, sent = _client({"snapshots": snapshots})
@@ -400,7 +412,7 @@ def test_sandbox_keeps_the_raw_project_and_encodes_it_once():
     sandbox.discard()
     assert [urlsplit(url).path for _, url, _ in sent] == [
         "/api/v1/projects/p%201/sandboxes",
-        "/api/v1/projects/p%201/branches/sb",
+        "/api/v1/projects/p%201/sandboxes/sb",
     ]
 
     client, sent = _client(dict(REPLY_EVERYTHING))
@@ -538,7 +550,7 @@ def test_sandbox_with_block_discards_on_normal_exit():
     with sandbox as entered:
         assert entered is sandbox
         assert sent == []
-    assert [method for method, _, _ in sent] == ["DELETE"]
+    assert sent == [("DELETE", "http://argon.test/api/v1/projects/p/sandboxes/sb", {})]
 
 
 def test_sandbox_with_block_discards_and_propagates_exception():
