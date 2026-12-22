@@ -44,7 +44,12 @@ class ArgonCheckpointSaver(MongoDBSaver):
                     db.create_collection(name, changeStreamPreAndPostImages={"enabled": True})
                 except CollectionInvalid:
                     pass
-            db.command("collMod", name, changeStreamPreAndPostImages={"enabled": True})
+            # A sandbox-scoped readWrite user can create a collection with
+            # exact images enabled, and read its options, but cannot collMod.
+            # Still attempt preparation (and fail closed on error) when an
+            # existing collection is not already prepared.
+            if not db[name].options().get("changeStreamPreAndPostImages", {}).get("enabled"):
+                db.command("collMod", name, changeStreamPreAndPostImages={"enabled": True})
         super().__init__(client, db_name=db_name, **kwargs)
         self.sandbox = sandbox
 
@@ -75,7 +80,15 @@ class ArgonCheckpointSaver(MongoDBSaver):
             project, from_branch=from_branch, name=name, ttl_minutes=ttl_minutes, actor=actor,
             credential=credential,
         )
-        return cls(sandbox.connection_string, sandbox=sandbox, **kwargs)
+        try:
+            return cls(sandbox.connection_string, sandbox=sandbox, **kwargs)
+        except BaseException:
+            # The caller never obtained a handle to discard if setup failed.
+            try:
+                sandbox.discard()
+            except Exception:
+                pass  # Preserve the setup error; the TTL remains a fallback.
+            raise
 
     @classmethod
     def for_branch(cls, argon: ArgonClient, project: str, branch: str = "main", **kwargs):
