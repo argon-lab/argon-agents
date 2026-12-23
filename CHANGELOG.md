@@ -17,6 +17,14 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
   branch name, including one found through `list_sandboxes()`.
   `Sandbox.discard()` uses the same sandbox endpoint.
 
+### Fixed
+
+- LangGraph checkpoint savers no longer run privileged `collMod` on
+  collections with exact images already enabled, so sandbox-scoped
+  credentials can initialize them. Setup failure discards the new sandbox
+  where possible; an unprepared collection still fails if it cannot be
+  prepared.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added
