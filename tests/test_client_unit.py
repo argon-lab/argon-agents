@@ -148,6 +148,33 @@ def test_list_projects_propagates_api_error():
     assert exc.value.status == 401
 
 
+def test_delete_project_sends_encoded_delete():
+    client, sent = _client({})
+    assert client.delete_project("demo#1") is None
+    assert sent == [("DELETE", "http://argon.test/api/v1/projects/demo%231", {})]
+
+
+def test_delete_project_409_raises_argon_error():
+    client, _ = _client({})
+    client._session.request = lambda *a, **kw: _Response(
+        {"error": 'project has resources that prevent deletion: delete pin "v1"'},
+        status=409,
+    )
+    with pytest.raises(ArgonError, match='delete pin "v1"') as exc:
+        client.delete_project("demo")
+    assert exc.value.status == 409
+
+
+@pytest.mark.parametrize("bad", ["", ".", ".."])
+def test_segments_reject_empty_dot_and_dotdot(bad):
+    client = ArgonClient("http://argon.test")
+    sent = []
+    client._session.request = lambda *a, **kw: sent.append(a) or _Response({})
+    with pytest.raises(ValueError, match="invalid API path segment"):
+        client.delete_branch("demo", bad)
+    assert sent == []
+
+
 def test_list_sandboxes_sends_get_and_unwraps_list():
     client, sent = _client({"sandboxes": [{"branch": {"name": "sb"}}]})
     assert client.list_sandboxes("p") == [{"branch": {"name": "sb"}}]

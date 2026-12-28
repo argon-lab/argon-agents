@@ -90,6 +90,9 @@ class ArgonClient:
     def _seg(*segments: str) -> tuple[str, ...]:
         """Percent-encode URL path segments so names holding ``#``, ``/``,
         ``?`` or spaces stay inside their own segment."""
+        for segment in segments:
+            if segment in ("", ".", ".."):
+                raise ValueError(f"invalid API path segment: {segment!r}")
         return tuple(quote(segment, safe="") for segment in segments)
 
     @classmethod
@@ -130,6 +133,15 @@ class ArgonClient:
 
     def create_project(self, name: str) -> dict:
         return self._call("POST", "/projects", {"name": name})
+
+    def delete_project(self, project: str) -> None:
+        """Delete a project and its resources.
+
+        Available in the Argon engine release after 2.13.3; older engines
+        answer 404 for this route. Deletion cannot be undone. A project with
+        checked-out branches, sandboxes or pins is refused with HTTP 409.
+        """
+        self._call("DELETE", self._path("projects", project))
 
     def get_or_create_project(self, name: str) -> None:
         try:

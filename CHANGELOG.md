@@ -8,6 +8,10 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ### Added
 
+- `ArgonClient.delete_project(project)` wraps `DELETE /projects/:p` from the
+  Argon engine release after 2.13.3; older engines answer 404. Deletion
+  cannot be undone. Path segments that are empty, `.` or `..` now raise
+  `ValueError` before any request is sent.
 - `Sandbox` is a context manager. Leaving a `with` block discards the
   sandbox, even when the block raises, unless `keep()` was called or it
   was already discarded. A sandbox that is already gone counts as

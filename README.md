@@ -233,6 +233,7 @@ run.discard()          # the pin remains; fork it again while it exists
 
 ```python
 argon.list_projects()                               # list of project dicts
+argon.delete_project("old-project")                 # delete a project (engine > 2.13.3; irreversible)
 argon.list_sandboxes("my-project")                 # list of sandbox dicts
 sandbox.extend(30)                                 # TTL becomes 30 minutes from now
 sandbox.keep()                                     # remove the TTL; discard it yourself
