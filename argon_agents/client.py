@@ -97,10 +97,26 @@ class ArgonClient:
         """Build a request path from raw segments, encoding each one."""
         return "/" + "/".join(cls._seg(*segments))
 
+    @staticmethod
+    def _excerpt(text: str, limit: int = 200) -> str:
+        text = text.strip()
+        if len(text) <= limit:
+            return text
+        return text[:limit].rstrip() + "..."
+
+    def _redact_token(self, text: str) -> str:
+        auth = self._session.headers.get("Authorization", "")
+        if auth.startswith("Bearer "):
+            token = auth[len("Bearer ") :]
+            if token:
+                text = text.replace(token, "[redacted]")
+        return text
+
     def _call(self, method: str, path: str, json: Optional[dict] = None) -> dict:
+        url = f"{self.api_url}/api/v1{path}"
         try:
             response = self._session.request(
-                method, f"{self.api_url}/api/v1{path}", json=json or {}, timeout=self.timeout
+                method, url, json=json or {}, timeout=self.timeout
             )
         except requests.ConnectionError as exc:
             # Nothing is listening, or no connection was made. Check this first:
@@ -113,14 +129,31 @@ class ArgonClient:
             raise ArgonConnectionError(
                 self.api_url, str(exc), timed_out=True, timeout=self.timeout
             ) from exc
-        body: dict[str, Any] = {}
+        body: Any = None
+        parsed = False
         if response.content:
             try:
                 body = response.json()
+                parsed = True
             except ValueError:
                 pass
         if response.status_code >= 400:
-            raise ArgonError(response.status_code, body.get("error", response.text))
+            if isinstance(body, dict) and "error" in body:
+                message = str(body["error"])
+            else:
+                message = self._excerpt(response.text) or (
+                    f"request to {url} returned HTTP {response.status_code}"
+                )
+            raise ArgonError(response.status_code, self._redact_token(message))
+        if not response.content:
+            return {}
+        if not isinstance(body, dict):
+            detail = type(body).__name__ if parsed else "non-JSON body"
+            message = (
+                f"expected a JSON object from {url}, got {detail}; "
+                "this may not be an Argon API server"
+            )
+            raise ArgonError(response.status_code, self._redact_token(message))
         return body
 
     # -- projects & branches ----------------------------------------------

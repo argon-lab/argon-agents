@@ -148,6 +148,70 @@ def test_list_projects_propagates_api_error():
     assert exc.value.status == 401
 
 
+class _RawResponse:
+    def __init__(self, text: str, status: int = 200, *, parsed=None, json_error: bool = False):
+        self.status_code = status
+        self.content = text.encode()
+        self.text = text
+        self._parsed = parsed
+        self._json_error = json_error
+
+    def json(self):
+        if self._json_error:
+            raise ValueError("not JSON")
+        return self._parsed
+
+
+def test_non_argon_success_body_raises_with_url_hint_and_redacts_token():
+    client = ArgonClient("http://argon.test", token="tok-secret")
+    client._session.request = lambda *a, **kw: _RawResponse(
+        f"<html>tok-secret login page</html>", json_error=True
+    )
+    with pytest.raises(ArgonError) as exc:
+        client.list_projects()
+    message = str(exc.value)
+    assert exc.value.status == 200
+    assert "http://argon.test/api/v1/projects" in message
+    assert "may not be an Argon API server" in message
+    assert "tok-secret" not in message
+
+
+def test_json_list_success_body_raises():
+    client = ArgonClient("http://argon.test")
+    client._session.request = lambda *a, **kw: _RawResponse("[]", parsed=[])
+    with pytest.raises(ArgonError) as exc:
+        client.list_projects()
+    assert exc.value.status == 200
+    assert "list" in str(exc.value)
+    assert "may not be an Argon API server" in str(exc.value)
+
+
+def test_empty_success_body_is_valid():
+    client = ArgonClient("http://argon.test")
+    client._session.request = lambda *a, **kw: _RawResponse("", status=204)
+    assert client._call("DELETE", "/projects/p/branches/b") == {}
+
+
+@pytest.mark.parametrize(
+    ("status", "text", "parsed", "json_error", "needle"),
+    [
+        (400, "<html>bad</html>", None, True, "bad"),
+        (502, '["bad gateway"]', ["bad gateway"], False, "bad gateway"),
+        (500, '"oops"', "oops", False, "oops"),
+        (401, '{"error": "unauthorized"}', {"error": "unauthorized"}, False, "unauthorized"),
+    ],
+)
+def test_error_status_always_raises_argon_error(status, text, parsed, json_error, needle):
+    client = ArgonClient("http://argon.test")
+    client._session.request = lambda *a, **kw: _RawResponse(
+        text, status=status, parsed=parsed, json_error=json_error
+    )
+    with pytest.raises(ArgonError) as exc:
+        client.list_projects()
+    assert exc.value.status == status
+    assert needle in str(exc.value)
+
+
 def test_list_sandboxes_sends_get_and_unwraps_list():
     client, sent = _client({"sandboxes": [{"branch": {"name": "sb"}}]})
     assert client.list_sandboxes("p") == [{"branch": {"name": "sb"}}]
