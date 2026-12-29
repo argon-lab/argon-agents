@@ -15,6 +15,35 @@ import urllib.request
 import venv
 
 
+def install_exact(python, root, version, deadline, run=subprocess.run,
+                  sleep=time.sleep, monotonic=time.monotonic) -> None:
+    """Install the exact version, retrying until the deadline.
+
+    pip reads the simple index, which can lag behind the JSON API checked in
+    main(), so a first failure right after upload is not a failed release.
+    Only the install is retried; the version/import check afterwards is not.
+    """
+    command = [str(python), "-m", "pip", "--isolated", "install",
+               "--index-url", "https://pypi.org/simple/", "--only-binary=:all:",
+               "--no-cache-dir", f"argon-agents=={version}"]
+    attempt = 0
+    while True:
+        attempt += 1
+        result = run(command, cwd=root, check=False)
+        if result.returncode == 0:
+            return
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise SystemExit(
+                f"Publication not verified: pip could not install "
+                f"argon-agents=={version} before the deadline "
+                f"(last exit code {result.returncode})"
+            )
+        print(f"pip install attempt {attempt} failed (exit {result.returncode}); "
+              f"the simple index may not have caught up yet, retrying...")
+        sleep(min(5, remaining))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", required=True)
@@ -42,9 +71,7 @@ def main() -> None:
         root = pathlib.Path(scratch)
         venv.EnvBuilder(with_pip=True).create(root / "env")
         python = root / "env" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
-        subprocess.run([str(python), "-m", "pip", "--isolated", "install",
-                        "--index-url", "https://pypi.org/simple/", "--only-binary=:all:",
-                        "--no-cache-dir", f"argon-agents=={args.version}"], cwd=root, check=True)
+        install_exact(python, root, args.version, deadline)
         subprocess.run([str(python), "-I", "-c",
                         "import sys; from importlib.metadata import version; "
                         "from argon_agents import ArgonClient, ArgonError, Sandbox, sandboxed_mem0_config; "
