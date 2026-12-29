@@ -137,9 +137,9 @@ class ArgonClient:
     def delete_project(self, project: str) -> None:
         """Delete a project and its resources.
 
-        Available in the Argon engine release after 2.13.3; older engines
-        answer 404 for this route. Deletion cannot be undone. A project with
-        checked-out branches, sandboxes or pins is refused with HTTP 409.
+        Needs Argon 2.14.0 or later; older engines answer 404 for this
+        route. Deletion cannot be undone. A project with checked-out
+        branches, sandboxes or pins is refused with HTTP 409.
         """
         self._call("DELETE", self._path("projects", project))
 
@@ -364,8 +364,8 @@ class ArgonClient:
         one collection and has its ``lsn``, ``collection``, ``doc_count`` and
         ``created_at``. Returns an empty list when there are none.
 
-        The route arrived after Argon 2.13.3 (argon-lab/argon#262); 2.13.3 and
-        older engines answer 404, which raises ``ArgonError``. An unknown
+        The route needs Argon 2.14.0 or later (argon-lab/argon#262); older
+        engines answer 404, which raises ``ArgonError``. An unknown
         project or branch is also a 404.
         """
         path = self._path("projects", project, "branches", branch, "snapshots")

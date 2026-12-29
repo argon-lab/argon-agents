@@ -6,30 +6,17 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ## [Unreleased]
 
-### Added
+## [0.6.0] - 2026-12-29
 
-- `ArgonClient.delete_project(project)` wraps `DELETE /projects/:p` from the
-  Argon engine release after 2.13.3; older engines answer 404. Deletion
-  cannot be undone. Path segments that are empty, `.` or `..` now raise
+Recommended engine: Argon 2.14.0. The minimum stays 2.1.1.
+
+**Upgrading from 0.5.0**
+
+- Code that catches `requests.ConnectionError` or `requests.Timeout` around
+  SDK calls must catch `ArgonConnectionError` (or `ArgonError`) instead. The
+  original `requests` error is its `__cause__`.
+- A project, branch, pin or merge-plan id that is empty, `.` or `..` raises
   `ValueError` before any request is sent.
-- `Sandbox` is a context manager. Leaving a `with` block discards the
-  sandbox, even when the block raises, unless `keep()` was called or it
-  was already discarded. A sandbox that is already gone counts as
-  success, and a discard failure never replaces an exception already
-  leaving the block.
-- `ArgonClient.discard_sandbox(project, branch)` discards a sandbox by
-  branch name, including one found through `list_sandboxes()`.
-  `Sandbox.discard()` uses the same sandbox endpoint.
-
-### Fixed
-
-- LangGraph checkpoint savers no longer run privileged `collMod` on
-  collections with exact images already enabled, so sandbox-scoped
-  credentials can initialize them. Setup failure discards the new sandbox
-  where possible; an unprepared collection still fails if it cannot be
-  prepared.
-
-## [0.5.0] - 2026-12-14
 
 ### Added
 
@@ -40,6 +27,30 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
   and suggests checking that `argon console` runs there; a read timeout, or
   a connection aborted after sending, means it may still have been applied,
   so check the result before retrying. Its `status` is `0`.
+- `ArgonClient.delete_project(project)` wraps `DELETE /projects/:p` and needs
+  Argon 2.14.0 or later; older engines answer 404. Deletion cannot be undone.
+  A project with checked-out branches, sandboxes or pins is refused with 409.
+- `Sandbox` is a context manager. Leaving a `with` block discards the
+  sandbox, even when the block raises, unless `sandbox.keep()` was called or
+  it was already discarded. A sandbox that is already gone counts as
+  success, and a discard failure never replaces an exception already
+  leaving the block.
+- `ArgonClient.discard_sandbox(project, branch)` discards a sandbox by
+  branch name, including one found through `list_sandboxes()`.
+  `Sandbox.discard()` uses the same sandbox endpoint.
+
+### Fixed
+
+- `ArgonCheckpointSaver.from_sandbox(..., credential=True)` works. In 0.5.0
+  and earlier it failed with `not authorized ... collMod` and left the new
+  sandbox behind, because the saver ran `collMod` on collections that already
+  had exact images enabled. A setup failure now discards the new sandbox
+  where possible; an unprepared collection still fails if it cannot be
+  prepared.
+
+## [0.5.0] - 2026-12-14
+
+### Added
 
 - `ArgonClient()` now reads `ARGON_API_URL` and `ARGON_API_TOKEN` from the
   environment. The token applies only to the configured base URL
@@ -49,7 +60,7 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
   merge made; `from_lsn` is now optional.
 - `ArgonClient.list_snapshots(project, branch="main")` wraps
   `GET /projects/:p/branches/:b/snapshots` and returns `[]` when the branch
-  has none. The route arrived after Argon 2.13.3; older engines answer 404.
+  has none. The route needs Argon 2.14.0 or later; older engines answer 404.
 - `ArgonClient.list_projects()` wraps `GET /projects` and returns the list of
   projects, or `[]` when there are none.
 - The package now ships a `py.typed` marker and the `Typing :: Typed`

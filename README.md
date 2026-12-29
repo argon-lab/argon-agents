@@ -24,11 +24,12 @@ agent frameworks the two things plain MongoDB can't:
 
 ## Install
 
-SDK 0.2.0 and 0.3.0 require Argon 2.1.1 or a compatible later release; `credential=True` needs 2.10.0 and the index report 2.11.0. We recommend
-[Argon 2.13.3](https://github.com/argon-lab/argon/blob/v2.13.3/CHANGELOG.md): from
-2.11.1 a refused sandbox request returns 409 or 422 instead of 500. Version
-2.1.1 remains compatible; 2.1.0 has a shutdown bug. Release wheels and source
-archives are also attached to
+The SDK requires Argon 2.1.1 or a compatible later release; 2.1.0 has a
+shutdown bug. `credential=True` needs 2.10.0, the index report 2.11.0, and
+`delete_project` and `list_snapshots` 2.14.0. We recommend
+[Argon 2.14.0](https://github.com/argon-lab/argon/blob/v2.14.0/CHANGELOG.md);
+from 2.11.1 a refused sandbox request returns 409 or 422 instead of 500.
+Release wheels and source archives are also attached to
 [GitHub Releases](https://github.com/argon-lab/argon-agents/releases); see the
 [changelog](https://github.com/argon-lab/argon-agents/blob/main/CHANGELOG.md).
 
@@ -77,8 +78,12 @@ even when the agent raises, so no `try/finally` is needed. Call
 with argon.create_sandbox("support-bot", ttl_minutes=60) as sandbox:
     db = sandbox.pymongo_database()
     run_agent(db)
-# discarded here, unless keep() was called
+# discarded here, unless sandbox.keep() was called
 ```
+
+Only `sandbox.keep()` counts: the block does not see a sandbox kept by branch
+name with `argon.keep_sandbox()`, and discards it.
+
 A server that is not running, or that does not answer within the client timeout,
 raises `ArgonConnectionError`. It is an `ArgonError` with `status == 0` because no
 HTTP answer was read, and its message names the URL it tried, so a bare
@@ -117,9 +122,10 @@ skip the environment token even for the configured URL.
 
 From SDK 0.3.0 with Argon 2.10.0 or later, `create_sandbox(...,
 credential=True)` and `ArgonCheckpointSaver.from_sandbox(...,
-credential=True)` return a connection string for a MongoDB user that can
-read and write only that sandbox's database. Argon returns its password once
-and revokes the user when the sandbox is discarded or swept. The deployment
+credential=True)` (which needs SDK 0.6.0) return a connection string for a
+MongoDB user that can read and write only that sandbox's database. Argon
+returns its password once and revokes the user when the sandbox is discarded
+or swept. The deployment
 must enforce authentication and the engine needs `userAdmin` on the sandbox
 databases; otherwise the API refuses the request (HTTP 422 from Argon 2.11.1,
 500 before). It is also refused when the engine's own deployment is MongoDB
@@ -134,7 +140,7 @@ data violates. Older engines report `0` and an empty list. Indexes are not
 versioned and a merge does not carry index changes; Atlas Search indexes are
 not built in sandboxes.
 
-With the recommended Argon 2.13.3 release, new application collections do
+With the recommended Argon 2.14.0 release, new application collections do
 not need a manual `argon collections prepare` step when capture is managed
 by the API. The LangGraph and Mem0 adapters also enable
 `changeStreamPreAndPostImages` where supported. An update without exact
@@ -233,7 +239,7 @@ run.discard()          # the pin remains; fork it again while it exists
 
 ```python
 argon.list_projects()                               # list of project dicts
-argon.delete_project("old-project")                 # delete a project (engine > 2.13.3; irreversible)
+argon.delete_project("old-project")                 # delete a project (Argon 2.14.0+; irreversible)
 argon.list_sandboxes("my-project")                 # list of sandbox dicts
 sandbox.extend(30)                                 # TTL becomes 30 minutes from now
 sandbox.keep()                                     # remove the TTL; discard it yourself
@@ -252,8 +258,8 @@ argon.snapshot("my-project", "main")                # snapshot the branch now
 argon.list_snapshots("my-project", "main")          # snapshot dicts, newest first
 ```
 
-`list_snapshots` needs an Argon engine newer than 2.13.3; older engines
-answer 404.
+`list_snapshots` and `delete_project` need Argon 2.14.0 or later; older
+engines answer 404.
 
 ## Branches from pins, time travel and merge plans
 
@@ -275,7 +281,7 @@ pip install -e ".[dev]"
 ARGON_REQUIRE_STACK=1 MEM0_TELEMETRY=false pytest
 ```
 
-CI checks Python 3.10, 3.12 and 3.14 against Argon v2.13.3 and fails if the
+CI checks Python 3.10, 3.12 and 3.14 against Argon v2.14.0 and fails if the
 stack is unavailable.
 The dispatch input `engine_ref` accepts an exact engine commit or release tag;
 the resolved SHA is logged. Tests exercise mandatory conflicts, actual undo,
