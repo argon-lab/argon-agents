@@ -42,9 +42,21 @@ def main() -> None:
         root = pathlib.Path(scratch)
         venv.EnvBuilder(with_pip=True).create(root / "env")
         python = root / "env" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
-        subprocess.run([str(python), "-m", "pip", "--isolated", "install",
-                        "--index-url", "https://pypi.org/simple/", "--only-binary=:all:",
-                        "--no-cache-dir", f"argon-agents=={args.version}"], cwd=root, check=True)
+        install_cmd = [
+            str(python), "-m", "pip", "--isolated", "install",
+            "--index-url", "https://pypi.org/simple/", "--only-binary=:all:",
+            "--no-cache-dir", f"argon-agents=={args.version}",
+        ]
+        while True:
+            try:
+                subprocess.run(install_cmd, cwd=root, check=True)
+                break
+            except subprocess.CalledProcessError as exc:
+                if time.monotonic() >= deadline:
+                    raise SystemExit(
+                        f"Publication not installable from PyPI simple index within timeout: {exc}"
+                    ) from exc
+                time.sleep(min(5, max(0, deadline - time.monotonic())))
         subprocess.run([str(python), "-I", "-c",
                         "import sys; from importlib.metadata import version; "
                         "from argon_agents import ArgonClient, ArgonError, Sandbox, sandboxed_mem0_config; "
