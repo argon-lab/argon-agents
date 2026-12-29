@@ -685,3 +685,82 @@ def test_connection_error_exported_at_package_level():
 
     assert argon_agents.ArgonConnectionError is ArgonConnectionError
     assert "ArgonConnectionError" in argon_agents.__all__
+
+
+def test_time_travel_query_bson_types_decodes_documents_and_keeps_counts():
+    import datetime
+
+    from bson import Binary, Decimal128, Int64, ObjectId
+
+    oid_hex = "6b3220a7c9bd90ccb3d5c288"
+    ejson_doc = {
+        "_id": {"$oid": oid_hex},
+        "when": {"$date": {"$numberLong": "1767225600000"}},
+        "amt": {"$numberDecimal": "1.10"},
+        "big": {"$numberLong": "9007199254740993"},
+        "raw": {"$binary": {"base64": "AQID", "subType": "00"}},
+    }
+    reply = {
+        "lsn": 42,
+        "collection": "events",
+        "total": 1,
+        "documents": [ejson_doc],
+    }
+    client, sent = _client(reply)
+    out = client.time_travel_query("p", "b", "events", lsn=42, bson_types=True)
+    assert sent[0][0] == "GET"
+    assert "format=ejson" in sent[0][1]
+    assert type(out["lsn"]) is int and out["lsn"] == 42
+    assert type(out["total"]) is int and out["total"] == 1
+    doc = out["documents"][0]
+    assert isinstance(doc["_id"], ObjectId) and str(doc["_id"]) == oid_hex
+    assert isinstance(doc["when"], datetime.datetime)
+    assert doc["when"] == datetime.datetime(2026, 1, 1, 0, 0)
+    assert isinstance(doc["amt"], Decimal128) and doc["amt"] == Decimal128("1.10")
+    assert isinstance(doc["big"], Int64) and doc["big"] == 9007199254740993
+    assert isinstance(doc["raw"], (bytes, Binary)) and bytes(doc["raw"]) == b"\x01\x02\x03"
+
+
+def test_diff_and_sandbox_diff_bson_types_decode_document_fields():
+    import datetime
+
+    from bson import Binary, Decimal128, Int64, ObjectId
+
+    oid_hex = "6b3220a7c9bd90ccb3d5c288"
+    ejson_doc = {
+        "_id": {"$oid": oid_hex},
+        "when": {"$date": {"$numberLong": "1767225600000"}},
+        "amt": {"$numberDecimal": "2.50"},
+        "big": {"$numberLong": "9007199254740995"},
+        "raw": {"$binary": {"base64": "BAUG", "subType": "00"}},
+    }
+    diff_reply = {
+        "lsn": 10,
+        "total": 1,
+        "changes": [
+            {
+                "collection": "events",
+                "document_id": oid_hex,
+                "before": None,
+                "after": ejson_doc,
+            }
+        ],
+    }
+    client, sent = _client(diff_reply)
+    out = client.diff("p", "b", bson_types=True)
+    assert sent[0][1] == "http://argon.test/api/v1/projects/p/branches/b/diff?format=ejson"
+    assert type(out["lsn"]) is int and out["lsn"] == 10
+    assert type(out["total"]) is int and out["total"] == 1
+    after = out["changes"][0]["after"]
+    assert isinstance(after["_id"], ObjectId) and str(after["_id"]) == oid_hex
+    assert isinstance(after["when"], datetime.datetime)
+    assert isinstance(after["amt"], Decimal128) and after["amt"] == Decimal128("2.50")
+    assert isinstance(after["big"], Int64) and after["big"] == 9007199254740995
+    assert isinstance(after["raw"], (bytes, Binary)) and bytes(after["raw"]) == b"\x04\x05\x06"
+
+    # Sandbox.diff(bson_types=True) delegates to ArgonClient.diff(..., bson_types=True)
+    client2, sent2 = _client(dict(REPLY_EVERYTHING, **diff_reply))
+    sandbox = client2.create_sandbox("p")
+    sb_out = sandbox.diff(bson_types=True)
+    assert sent2[-1][1] == "http://argon.test/api/v1/projects/p/branches/sb/diff?format=ejson"
+    assert isinstance(sb_out["changes"][0]["after"]["_id"], ObjectId)
