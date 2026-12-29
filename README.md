@@ -27,7 +27,7 @@ agent frameworks the two things plain MongoDB can't:
 The SDK requires Argon 2.1.1 or a compatible later release; 2.1.0 has a
 shutdown bug. `credential=True` needs 2.10.0, the index report 2.11.0, and
 `delete_project` and `list_snapshots` 2.14.0. We recommend
-[Argon 2.14.0](https://github.com/argon-lab/argon/blob/v2.14.0/CHANGELOG.md);
+[Argon 2.14.1](https://github.com/argon-lab/argon/blob/v2.14.1/CHANGELOG.md);
 from 2.11.1 a refused sandbox request returns 409 or 422 instead of 500.
 Release wheels and source archives are also attached to
 [GitHub Releases](https://github.com/argon-lab/argon-agents/releases); see the
@@ -140,7 +140,7 @@ data violates. Older engines report `0` and an empty list. Indexes are not
 versioned and a merge does not carry index changes; Atlas Search indexes are
 not built in sandboxes.
 
-With the recommended Argon 2.14.0 release, new application collections do
+With the recommended Argon 2.14.1 release, new application collections do
 not need a manual `argon collections prepare` step when capture is managed
 by the API. The LangGraph and Mem0 adapters also enable
 `changeStreamPreAndPostImages` where supported. An update without exact
@@ -247,8 +247,9 @@ sandbox.keep()                                     # remove the TTL; discard it 
 ```
 
 To discard a sandbox from a fresh client, pass the branch name from
-`list_sandboxes()` to `argon.discard_sandbox(project, branch)`. Stop native
-writers before discarding.
+`list_sandboxes()` to `argon.discard_sandbox(project, branch)`. Check the name:
+Argon 2.14.1 and earlier delete any branch except `main` through this call.
+Stop native writers before discarding.
 
 `list_sandboxes` omits `connection_string` for a sandbox created with
 `credential=True`.
@@ -281,7 +282,7 @@ pip install -e ".[dev]"
 ARGON_REQUIRE_STACK=1 MEM0_TELEMETRY=false pytest
 ```
 
-CI checks Python 3.10, 3.12 and 3.14 against Argon v2.14.0 and fails if the
+CI checks Python 3.10, 3.12 and 3.14 against Argon v2.14.1 and fails if the
 stack is unavailable.
 The dispatch input `engine_ref` accepts an exact engine commit or release tag;
 the resolved SHA is logged. Tests exercise mandatory conflicts, actual undo,

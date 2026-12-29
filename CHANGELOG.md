@@ -8,7 +8,7 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ## [0.6.0] - 2026-12-29
 
-Recommended engine: Argon 2.14.0. The minimum stays 2.1.1.
+Recommended engine: Argon 2.14.1. The minimum stays 2.1.1.
 
 **Upgrading from 0.5.0**
 
@@ -37,7 +37,8 @@ Recommended engine: Argon 2.14.0. The minimum stays 2.1.1.
   leaving the block.
 - `ArgonClient.discard_sandbox(project, branch)` discards a sandbox by
   branch name, including one found through `list_sandboxes()`.
-  `Sandbox.discard()` uses the same sandbox endpoint.
+  `Sandbox.discard()` uses the same sandbox endpoint. Argon 2.14.1 and
+  earlier delete any branch except `main` through it, so check the name.
 
 ### Fixed
 

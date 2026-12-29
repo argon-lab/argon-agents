@@ -231,7 +231,11 @@ class ArgonClient:
         return self._call("POST", self._path("projects", project, "sandboxes", branch, "keep"))
 
     def discard_sandbox(self, project: str, branch: str) -> None:
-        """Discard an existing sandbox by branch name, without a Sandbox object."""
+        """Discard an existing sandbox by branch name, without a Sandbox object.
+
+        Pass a name from ``list_sandboxes()``: Argon 2.14.1 and earlier delete
+        any branch except ``main`` through this route.
+        """
         self._call("DELETE", self._path("projects", project, "sandboxes", branch))
 
     # -- pins (reproducible eval datasets) -----------------------------------
