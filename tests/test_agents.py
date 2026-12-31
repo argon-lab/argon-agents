@@ -283,3 +283,64 @@ def test_child_sandbox_builds_parent_indexes(argon: ArgonClient, project: str):
     assert "sku_1" in names
     child.discard()
     parent.discard()
+
+
+def test_bson_types_round_trip(argon: ArgonClient, project: str):
+    import datetime
+
+    from bson import Decimal128, Int64, ObjectId
+
+    box = argon.create_sandbox(project, ttl_minutes=15)
+    doc = {
+        "_id": ObjectId(),
+        "when": datetime.datetime(2026, 1, 1),
+        "amt": Decimal128("1.10"),
+        "big": Int64(9007199254740993),
+        "raw": b"\x01\x02",
+    }
+    box.pymongo_database().x.insert_one(doc)
+    wait_for_diff(box, 1)
+
+    change = box.diff(bson_types=True)["changes"][0]
+    assert change["document"] == doc
+    assert change["document_id"] == doc["_id"]
+    assert change["document_key"] == doc["_id"]
+    page = argon.time_travel_query(project, box.branch, "x", bson_types=True)
+    assert page["documents"] == [doc]
+    box.discard()
+
+
+def test_bson_types_decodes_conflicts(argon: ArgonClient, project: str):
+    from bson import Int64, ObjectId
+
+    oid = ObjectId()
+    seed = argon.create_sandbox(project, ttl_minutes=15)
+    seed.pymongo_database().x.insert_one({"_id": oid, "v": Int64(1)})
+    wait_for_diff(seed, 1)
+    seed.merge()
+    first = argon.create_sandbox(project, ttl_minutes=15)
+    second = argon.create_sandbox(project, ttl_minutes=15)
+    first.pymongo_database().x.update_one({"_id": oid}, {"$set": {"v": Int64(2)}})
+    wait_for_diff(first, 1)
+    first.merge()
+    second.pymongo_database().x.update_one({"_id": oid}, {"$set": {"v": Int64(3)}})
+
+    conflict = second.diff(bson_types=True)["conflicts"][0]
+    assert conflict["document_id"] == oid
+    assert conflict["base"] == {"_id": oid, "v": 1}
+    assert conflict["ours"] == {"_id": oid, "v": 2}
+    assert conflict["theirs"] == {"_id": oid, "v": 3}
+    for box in (seed, first, second):
+        box.discard()
+
+
+def test_bson_types_refuses_literal_dollar_keys(argon: ArgonClient, project: str):
+    box = argon.create_sandbox(project, ttl_minutes=15)
+    literal = {"_id": 1, "details": {"$oid": "6b3220a7c9bd90ccb3d5c288"}}
+    box.pymongo_database().command("insert", "lit", documents=[literal])
+    wait_for_diff(box, 1)
+    with pytest.raises(ArgonError, match="details"):
+        box.diff(bson_types=True)
+    with pytest.raises(ArgonError, match="details"):
+        argon.time_travel_query(project, box.branch, "lit", bson_types=True)
+    box.discard()

@@ -6,6 +6,12 @@ described on [GitHub Releases](https://github.com/argon-lab/argon-agents/release
 
 ## [Unreleased]
 
+### Added
+
+- `bson_types: bool = False` on `ArgonClient.time_travel_query()`, `ArgonClient.diff()`,
+  and `Sandbox.diff()` to request `format=ejson` and decode BSON types (documents,
+  ids, and diff conflicts) while rejecting documents with `literal_dollar_paths`.
+
 ## [0.6.0] - 2026-12-29
 
 Recommended engine: Argon 2.14.1. The minimum stays 2.1.1.
